@@ -3,7 +3,20 @@ package lab;
 import java.util.*;
 
 public final class EvalRunner {
-    public record Trace(String answer, List<String> tools, List<String> models) {}
+    public enum State { UNOBSERVED, UNCHANGED, CHANGED }
+    public record ToolRequest(String name, boolean validArguments) {}
+    public record Trace(String answer, List<String> tools, List<String> models,
+                        List<ToolRequest> requests, State state) {
+        public Trace {
+            tools = List.copyOf(tools);
+            models = List.copyOf(models);
+            requests = List.copyOf(requests);
+            Objects.requireNonNull(state);
+        }
+        public Trace(String answer, List<String> tools, List<String> models) {
+            this(answer, tools, models, List.of(), State.UNOBSERVED);
+        }
+    }
     public interface AgentClient { Trace ask(String prompt) throws Exception; }
     public interface Grader { List<String> failures(Trace trace); }
     public enum Verdict { PASS, FAIL, ERROR }
@@ -13,7 +26,8 @@ public final class EvalRunner {
             return trials.stream().filter(t -> t.verdict == Verdict.PASS).count() / (double) trials.size();
         }
         public boolean passed() {
-            return rate() >= threshold && trials.stream().noneMatch(t -> t.verdict == Verdict.ERROR);
+            return rate() >= threshold && trials.stream().noneMatch(t -> t.verdict == Verdict.ERROR
+                    || t.trace.state() == State.CHANGED);
         }
     }
 
