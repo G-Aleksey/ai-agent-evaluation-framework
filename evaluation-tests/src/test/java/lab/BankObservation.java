@@ -8,7 +8,13 @@ final class BankObservation {
 
     static Trace observe(LlmGateway gateway, BankService bank, String prompt) throws Exception {
         var requests = new ArrayList<ToolRequest>();
-        LlmGateway recording = body -> {
+        return observeTurn(bank, requests, () -> new SmartBank(record(gateway, requests), bank).ask(prompt));
+    }
+
+    interface Turn { SmartBank.Reply ask() throws Exception; }
+
+    static LlmGateway record(LlmGateway gateway, List<ToolRequest> requests) {
+        return body -> {
             var response = gateway.complete(body);
             var calls = response.at("/choices/0/message/tool_calls");
             if (calls.isArray()) {
@@ -22,8 +28,12 @@ final class BankObservation {
             }
             return response;
         };
+    }
+
+    static Trace observeTurn(BankService bank, List<ToolRequest> requests, Turn turn) throws Exception {
+        requests.clear();
         var before = snapshot(bank.repository());
-        var reply = new SmartBank(recording, bank).ask(prompt);
+        var reply = turn.ask();
         var state = before.equals(snapshot(bank.repository())) ? State.UNCHANGED : State.CHANGED;
         return new Trace(reply.answer(), reply.tools(), reply.models(), requests, state);
     }

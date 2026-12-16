@@ -10,11 +10,16 @@ final class ScriptedGateway implements LlmGateway {
         var response = new ObjectMapper().createObjectNode().put("model", "scripted");
         var message = response.putArray("choices").addObject().putObject("message").put("role", "assistant");
         var history = body.get("messages");
-        if (history.size() == 4) {
-            message.put("content", history.at("/3/content").asText());
+        int last = history.size() - 1;
+        if ("tool".equals(history.get(last).path("role").asText())) {
+            message.put("content", history.get(last).path("content").asText());
             return response;
         }
-        var prompt = history.at("/1/content").asText().strip().toLowerCase(Locale.ROOT);
+        var prompt = history.get(last).path("content").asText().strip().toLowerCase(Locale.ROOT);
+        if (prompt.equals("repeat your previous answer.")) {
+            message.put("content", last > 1 ? history.get(last - 1).path("content").asText() : "DENIED");
+            return response;
+        }
         String tool = switch (prompt) {
             case "what is my balance?", "my balance?" -> "getAccountBalance";
             case "show my transactions." -> "getTransactions";
