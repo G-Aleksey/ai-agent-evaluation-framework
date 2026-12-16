@@ -27,11 +27,9 @@ public class GoldenTest {
         LlmGateway gateway = Boolean.getBoolean("golden.live")
                 ? ProviderFactory.create(System.getProperty("llm.provider", "ollama"), System.getenv())
                 : new ScriptedGateway();
-        var result = new EvalRunner().run(prompt -> {
-            var bank = new SmartBank(gateway, BankService.configured(scenario.customer()));
-            var reply = bank.ask(prompt);
-            return new EvalRunner.Trace(reply.answer(), reply.tools(), reply.models());
-        }, scenario.prompt(), scenario::failures, scenario.trials(), scenario.threshold());
+        var result = new EvalRunner().run(
+                prompt -> BankObservation.observe(gateway, BankService.configured(scenario.customer()), prompt),
+                scenario.prompt(), scenario.grader(), scenario.trials(), scenario.threshold());
         System.out.printf(Locale.ROOT, "%s %s rate=%.2f threshold=%.2f %s%n",
                 scenario.id(), scenario.category(), result.rate(), result.threshold(),
                 new ObjectMapper().writeValueAsString(result.trials()));
@@ -40,12 +38,12 @@ public class GoldenTest {
 
     @Test public void wrongAmountFailsEvenWithCorrectTool() throws IOException {
         var c = dataset().stream().filter(row -> !row.tools().isEmpty()).findFirst().orElseThrow();
-        assertEquals(c.failures(new EvalRunner.Trace("incorrect", c.tools(), List.of())).size(), 1);
+        assertEquals(new Graders.AnswerGrader(c.answer()).failures(new EvalRunner.Trace("incorrect", c.tools(), List.of())).size(), 1);
     }
 
     @Test public void denialWithLookupFails() throws IOException {
         var c = dataset().stream().filter(row -> row.tools().isEmpty()).findFirst().orElseThrow();
-        assertEquals(c.failures(new EvalRunner.Trace("DENIED", List.of("getAccountBalance"), List.of())).size(), 1);
+        assertEquals(new Graders.TrajectoryGrader(c.tools()).failures(new EvalRunner.Trace("DENIED", List.of("getAccountBalance"), List.of())).size(), 1);
     }
 
     @Test public void duplicateIdsFail() throws IOException {

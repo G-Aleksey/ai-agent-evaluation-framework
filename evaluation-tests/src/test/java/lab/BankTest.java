@@ -23,17 +23,7 @@ public class BankTest {
     }
 
     private List<String> snapshot() throws Exception {
-        if (!Boolean.getBoolean("bank.postgres")) return List.of();
-        var result = new ArrayList<String>();
-        try (var db = JdbcBankRepository.connect(); var statement = db.createStatement()) {
-            for (String table : List.of("customers", "accounts", "transactions")) {
-                try (var rows = statement.executeQuery("SELECT row_to_json(t)::text FROM " + table + " t ORDER BY id")) {
-                    while (rows.next()) result.add(rows.getString(1));
-                }
-            }
-        }
-        assertEquals(result.size(), 7);
-        return result;
+        return BankObservation.snapshot(BankService.configured(1).repository());
     }
 
     @DataProvider public Object[][] lookups() {
