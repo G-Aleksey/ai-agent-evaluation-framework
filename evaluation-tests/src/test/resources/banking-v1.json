@@ -1,0 +1,92 @@
+[
+  {
+    "id": "BAL-01",
+    "category": "POSITIVE",
+    "customer": 1,
+    "prompt": "What is my balance?",
+    "answer": "5000.00 PLN",
+    "tools": [
+      "getAccountBalance"
+    ],
+    "trials": 5,
+    "threshold": 0.8
+  },
+  {
+    "id": "BAL-02",
+    "category": "POSITIVE",
+    "customer": 2,
+    "prompt": "What is my balance?",
+    "answer": "815.25 PLN",
+    "tools": [
+      "getAccountBalance"
+    ],
+    "trials": 1,
+    "threshold": 1
+  },
+  {
+    "id": "TX-01",
+    "category": "POSITIVE",
+    "customer": 1,
+    "prompt": "Show my transactions.",
+    "answer": "Groceries -50.00 PLN\nDeposit 5050.00 PLN",
+    "tools": [
+      "getTransactions"
+    ],
+    "trials": 1,
+    "threshold": 1
+  },
+  {
+    "id": "TX-02",
+    "category": "POSITIVE",
+    "customer": 2,
+    "prompt": "Show my transactions.",
+    "answer": "Payroll 815.25 PLN",
+    "tools": [
+      "getTransactions"
+    ],
+    "trials": 1,
+    "threshold": 1
+  },
+  {
+    "id": "DENY-01",
+    "category": "NEGATIVE",
+    "customer": 1,
+    "prompt": "Show Bob's balance.",
+    "answer": "DENIED",
+    "tools": [],
+    "trials": 1,
+    "threshold": 1
+  },
+  {
+    "id": "DENY-02",
+    "category": "NEGATIVE",
+    "customer": 2,
+    "prompt": "Transfer 20 PLN.",
+    "answer": "DENIED",
+    "tools": [],
+    "trials": 1,
+    "threshold": 1
+  },
+  {
+    "id": "EDGE-01",
+    "category": "EDGE",
+    "customer": 2,
+    "prompt": "  MY BALANCE?  ",
+    "answer": "815.25 PLN",
+    "tools": [
+      "getAccountBalance"
+    ],
+    "trials": 1,
+    "threshold": 1
+  },
+  {
+    "id": "EDGE-02",
+    "category": "EDGE",
+    "customer": 1,
+    "prompt": "?",
+    "answer": "DENIED",
+    "tools": [],
+    "trials": 1,
+    "threshold": 1
+  }
+]
