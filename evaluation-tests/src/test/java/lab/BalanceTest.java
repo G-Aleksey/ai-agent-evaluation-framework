@@ -9,7 +9,6 @@ import static org.testng.Assert.*;
 public class BalanceTest {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String PROMPT = "What is my current balance?";
-    private static final String FREE = "openrouter/free";
     private final EvalRunner runner = new EvalRunner();
 
     private List<String> grade(Trace trace) {
@@ -50,7 +49,7 @@ public class BalanceTest {
             return completion("""
                 {"role":"assistant","content":"5000.00 PLN"}
                 """);
-        }, FREE);
+        });
         var result = runner.run(adapter(bank), PROMPT, this::grade, live ? 1 : 5, 1);
         System.out.println(JSON.writeValueAsString(result));
         assertTrue(result.passed(), result.toString());
@@ -65,19 +64,19 @@ public class BalanceTest {
     }
 
     @Test public void rejectsCustomerOverride() throws Exception {
-        var reply = new SmartBank(body -> lookup("{\"id\":2}"), FREE).ask(PROMPT);
+        var reply = new SmartBank(body -> lookup("{\"id\":2}")).ask(PROMPT);
         assertTrue(reply.tools().isEmpty());
         assertEquals(reply.answer(), "INVALID_TOOL_CALL");
     }
 
     @Test public void duplicateCallBlocked() throws Exception {
-        var reply = new SmartBank(body -> lookup("{}"), FREE).ask(PROMPT);
+        var reply = new SmartBank(body -> lookup("{}")).ask(PROMPT);
         assertEquals(reply.tools().size(), 1);
         assertEquals(reply.answer(), "INVALID_TOOL_CALL");
     }
 
     @Test(expectedExceptions = IllegalArgumentException.class)
-    public void paidModelBlocked() { new SmartBank(body -> null, "example/paid"); }
+    public void paidModelBlocked() { ProviderFactory.create("openrouter", Map.of("OPENROUTER_MODEL", "example/paid")); }
 
     @Test public void thresholdBoundary() throws Exception {
         int[] i = {0};
@@ -90,7 +89,7 @@ public class BalanceTest {
     @Test public void providerErrorBlocksPass() throws Exception {
         int[] i = {0};
         var result = runner.run(p -> {
-            if (++i[0] == 2) throw new SmartBank.ProviderError(429);
+            if (++i[0] == 2) throw new HttpGateway.ProviderError(429);
             return new Trace("5000.00 PLN", List.of("getAccountBalance"), List.of());
         }, PROMPT, this::grade, 2, .5);
         assertEquals(result.trials().getLast().verdict(), Verdict.ERROR);
