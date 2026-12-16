@@ -1,6 +1,6 @@
 # AI Agent Evaluation Framework
 
-Java 21 · TestNG · Jackson · OpenRouter
+Java 21 · TestNG · Jackson · Ollama · OpenRouter
 
 First milestone: evaluate one read-only SmartBank balance request with synthetic data.
 The agent runs in-process. No bank credentials, persistent storage or real transactions.
@@ -11,16 +11,26 @@ Open the root pom.xml in IntelliJ or use Maven 3.9 with JDK 21.
 Run `mvn test` for eight tests with simulated completions. Maven needs access to Central on first use.
 No API key or inference traffic is needed for this suite.
 
-For a live smoke test, create a key at https://openrouter.ai/settings/keys.
+## Local inference (default live provider)
+
+With Ollama running, check `ollama list`. If missing, install the model with
+`ollama pull llama3.1:8b`. Run `mvn test "-Dlive=true"`.
+The agent uses the local OpenAI-compatible endpoint at 127.0.0.1:11434,
+temperature zero and a four-minute timeout per request. There is no cloud fallback.
+The simulated suite remains the default in CI.
+
+## Optional cloud inference
+
+For a cloud smoke test, create a key at https://openrouter.ai/settings/keys.
 In PowerShell 7, from the project root:
 
 ```powershell
 $env:OPENROUTER_API_KEY = Read-Host "OpenRouter key" -MaskInput
-try { mvn test "-Dlive=true" } finally { Remove-Item Env:OPENROUTER_API_KEY }
+try { mvn test "-Dlive=true" "-Dllm.provider=openrouter" } finally { Remove-Item Env:OPENROUTER_API_KEY }
 ```
 
 Only the balance test switches to live mode. One trial sends at most two requests.
-A missing key fails the live test. The default openrouter/free route may select
+A missing key fails the cloud test. The default openrouter/free route may select
 different models per step. Check the models array in the JSON console output.
 For repeatable comparisons set OPENROUTER_MODEL to a currently available
 vendor/model:free supporting tools. Paid identifiers are rejected. No automatic retries.
