@@ -1,0 +1,10 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>lab</groupId><artifactId>ai-agent-evaluation-framework</artifactId><version>1.0-SNAPSHOT</version></parent>
+  <artifactId>evaluation-tests</artifactId>
+  <dependencies>
+    <dependency><groupId>lab</groupId><artifactId>agent-app</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>lab</groupId><artifactId>evaluation-core</artifactId><version>${project.version}</version></dependency>
+    <dependency><groupId>org.testng</groupId><artifactId>testng</artifactId><version>7.11.0</version></dependency>
+  </dependencies>
+</project>
