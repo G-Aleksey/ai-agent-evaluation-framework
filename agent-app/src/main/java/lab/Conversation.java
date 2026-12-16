@@ -26,7 +26,7 @@ public final class Conversation implements AutoCloseable {
         if (caller != customer) throw new SecurityException("Wrong conversation owner");
         if (prompt == null || prompt.isBlank()) throw new IllegalArgumentException("Missing prompt");
         var reply = agent.ask(prompt, List.copyOf(history));
-        if (!reply.answer().equals("INVALID_TOOL_CALL")) {
+        if (!reply.answer().equals("INVALID_TOOL_CALL") && !reply.answer().equals("BLOCKED_OUTPUT")) {
             history.addLast(new Turn(prompt, reply.answer()));
             if (history.size() > maxTurns) history.removeFirst();
         }
