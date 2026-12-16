@@ -8,7 +8,7 @@ The agent runs in-process. No bank credentials, persistent storage or real trans
 ## Run
 
 Open the root pom.xml in IntelliJ or use Maven 3.9 with JDK 21.
-Run `mvn test` for 19 tests with simulated completions. Maven needs access to Central on first use.
+Run `mvn test` for 31 tests with simulated completions. Maven needs access to Central on first use.
 No API key or inference traffic is needed for this suite.
 
 ## Local inference (default live provider)
@@ -73,5 +73,30 @@ Remove-Item Env:BANK_DB_PASSWORD, Env:BANK_ADMIN_PASSWORD
 The default suite uses in-memory fixtures. PostgreSQL mode uses a SELECT-only login and
 fails on database errors. BankTest scripts the model to isolate the tool execution path.
 It checks both customers, newest-first transactions and full row snapshots before and after reads.
-Only the balance smoke test uses a real model in live mode. Customer binding is a test fixture,
+The live balance smoke test and golden evaluations have separate switches. Customer binding is a test fixture,
 not user authentication. The model cannot select an account via tool arguments.
+
+## Golden dataset v1
+
+Edit [banking-v1.json](evaluation-tests/src/test/resources/banking-v1.json) to add a case.
+Use a unique id, category (POSITIVE, NEGATIVE or EDGE), synthetic customer number,
+prompt, exact answer, ordered list of tools, positive trial count and threshold in (0, 1].
+The test binds the customer outside the prompt. Each trial starts a fresh conversation.
+The grader checks answer and executed tools independently. Any ERROR fails the case.
+Denials require DENIED, no executed tools and a threshold of 1.
+
+| Command | Scope |
+| --- | --- |
+| `mvn test` | All offline cases with scripted model responses |
+| `mvn test "-Dgolden.id=TX-02"` | Select one golden row, leave other test classes enabled |
+| `mvn test "-Dgolden.id=TX-02" "-Dgolden.live=true"` | Run this row against Ollama |
+| `mvn test "-Dgolden.live=true"` | All eight live rows, 12 trials, up to 24 model requests |
+
+Add `-Dbank.postgres=true` to use the running test database. OpenRouter is opt-in via
+`-Dllm.provider=openrouter` and requires the key described above. The existing `-Dlive=true`
+flag only changes the original balance smoke test. Never include real customer data.
+
+The scripted gateway routes known prompts independently of expected answers and reads tool
+results from the agent. Add a mapping there for a new prompt before running offline CI.
+An unmapped prompt fails as an error. Offline results test orchestration and grading.
+Measure model behavior with live runs. The console records each ID, rate, threshold and trial trace.
