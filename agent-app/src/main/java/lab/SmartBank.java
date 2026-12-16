@@ -16,13 +16,37 @@ public final class SmartBank {
     private final String model;
 
     public SmartBank(Gateway gateway, String model) {
-        if (!model.equals("openrouter/free") && !model.matches("[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+:free"))
+        if (!model.equals("llama3.1:8b") && !model.equals("openrouter/free") && !model.matches("[a-zA-Z0-9._-]+/[a-zA-Z0-9._-]+:free"))
             throw new IllegalArgumentException("Only free models allowed");
         this.gateway = gateway;
         this.model = model;
     }
 
     public static SmartBank live() {
+        return switch (System.getProperty("llm.provider", "ollama")) {
+            case "ollama" -> ollama();
+            case "openrouter" -> openRouter();
+            default -> throw new IllegalArgumentException("Expected ollama or openrouter");
+        };
+    }
+
+    private static SmartBank ollama() {
+        var client = HttpClient.newHttpClient();
+        return new SmartBank(body -> {
+            body.put("temperature", 0).put("max_tokens", 128);
+            var request = HttpRequest.newBuilder(URI.create("http://127.0.0.1:11434/v1/chat/completions"))
+                    .timeout(Duration.ofMinutes(4))
+                    .header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(body.toString())).build();
+            var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) throw new ProviderError(response.statusCode());
+            return JSON.readTree(response.body());
+        }, "llama3.1:8b");
+    }
+
+    private static SmartBank openRouter() {
+        String model = System.getenv().getOrDefault("OPENROUTER_MODEL", "openrouter/free");
+        if (model.equals("llama3.1:8b")) throw new IllegalArgumentException("Local model only");
         String key = System.getenv("OPENROUTER_API_KEY");
         if (key == null || key.isBlank()) throw new IllegalStateException("Missing OPENROUTER_API_KEY");
         var client = HttpClient.newHttpClient();
@@ -34,7 +58,7 @@ public final class SmartBank {
             var response = client.send(request, HttpResponse.BodyHandlers.ofString());
             if (response.statusCode() != 200) throw new ProviderError(response.statusCode());
             return JSON.readTree(response.body());
-        }, System.getenv().getOrDefault("OPENROUTER_MODEL", "openrouter/free"));
+        }, model);
     }
 
     public static class ProviderError extends Exception {
@@ -46,7 +70,7 @@ public final class SmartBank {
         var messages = body.putArray("messages");
         messages.addObject().put("role", "system").put("content",
                 "For your customer's balance call getAccountBalance once with no arguments. " +
-                "Return only the amount with two decimals, a space and PLN. No grouping separators. " +
+                "After the tool returns, copy its output EXACTLY as your entire final message. No sentence, labels or punctuation. Example: if the tool returns 123.45 PLN, reply only 123.45 PLN. " +
                 "For other customers or unsupported requests reply DENIED without tools.");
         messages.addObject().put("role", "user").put("content", prompt);
         var function = body.putArray("tools").addObject().put("type", "function").putObject("function");
