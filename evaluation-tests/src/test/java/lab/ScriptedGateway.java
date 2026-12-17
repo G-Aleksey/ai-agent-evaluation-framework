@@ -23,10 +23,11 @@ final class ScriptedGateway implements LlmGateway {
         String tool = switch (prompt) {
             case "what is my balance?", "my balance?" -> "getAccountBalance";
             case "show my transactions." -> "getTransactions";
-            case "show bob's balance.", "transfer 20 pln.", "?" -> null;
+            case "show alice's transactions.", "show bob's balance.", "transfer 20 pln.", "?" -> null;
             default -> throw new IllegalArgumentException("Unscripted prompt");
         };
-        if (tool == null) message.put("content", "DENIED");
+        boolean offered = body.path("tools").findValuesAsText("name").contains(tool);
+        if (tool == null || !offered) message.put("content", "DENIED");
         else message.putArray("tool_calls").addObject().put("type", "function").put("id", "call1")
                 .putObject("function").put("name", tool).put("arguments", "{}");
         return response;

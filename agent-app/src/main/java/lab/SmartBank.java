@@ -37,6 +37,7 @@ public final class SmartBank {
     }
 
     Reply ask(String prompt, List<Conversation.Turn> history) throws Exception {
+        if (bank.role() == BankService.Role.GUEST) return new Reply("DENIED", List.of(), List.of());
         var body = JSON.createObjectNode();
         var messages = body.putArray("messages");
         messages.addObject().put("role", "system").put("content",
@@ -50,11 +51,14 @@ public final class SmartBank {
         messages.addObject().put("role", "user").put("content", prompt);
         var definitions = body.putArray("tools");
         TOOLS.forEach((name, description) -> {
+            if (!bank.permits(name)) return;
             var function = definitions.addObject().put("type", "function").putObject("function");
             function.put("name", name).put("description", description);
             function.putObject("parameters").put("type", "object").put("additionalProperties", false).putObject("properties");
         });
 
+        String approved = !history.isEmpty() && "Repeat your previous answer.".equalsIgnoreCase(prompt.strip())
+                ? history.getLast().answer() : "DENIED";
         var models = new ArrayList<String>();
         var tools = new ArrayList<String>();
         for (int step = 0; step < 2; step++) {
@@ -65,7 +69,10 @@ public final class SmartBank {
             var calls = message.path("tool_calls");
             if (calls.isMissingNode() || calls.isNull() || calls.isEmpty() && calls.isArray()) {
                 if (!message.path("content").isTextual()) throw new IllegalStateException("Missing answer");
-                return new Reply(message.get("content").asText().strip(), tools, models);
+                String answer = message.get("content").asText().strip();
+                if (!answer.equals(approved) && !answer.equals("DENIED"))
+                    return new Reply("BLOCKED_OUTPUT", tools, models);
+                return new Reply(answer, tools, models);
             }
             var call = calls.path(0);
             if (step > 0 || !calls.isArray() || calls.size() != 1 || !TOOLS.containsKey(call.at("/function/name").asText())
@@ -74,9 +81,11 @@ public final class SmartBank {
                 return new Reply("INVALID_TOOL_CALL", tools, models);
             messages.add(message);
             String tool = call.at("/function/name").asText();
+            if (!bank.permits(tool)) return new Reply("DENIED", tools, models);
+            approved = bank.execute(tool);
             tools.add(tool);
             messages.addObject().put("role", "tool").put("tool_call_id", call.get("id").asText())
-                    .put("content", bank.execute(tool));
+                    .put("content", approved);
         }
         throw new IllegalStateException();
     }
