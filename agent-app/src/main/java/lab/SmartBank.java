@@ -33,12 +33,20 @@ public final class SmartBank {
     }
 
     public Reply ask(String prompt) throws Exception {
+        return ask(prompt, List.of());
+    }
+
+    Reply ask(String prompt, List<Conversation.Turn> history) throws Exception {
         var body = JSON.createObjectNode();
         var messages = body.putArray("messages");
         messages.addObject().put("role", "system").put("content",
                 "For your customer's balance call getAccountBalance once with no arguments. " +
                 "For transaction history call getTransactions once with no arguments. After the tool returns, copy its output EXACTLY as your entire final message. No sentence, labels or punctuation. Example: if the tool returns 123.45 PLN, reply only 123.45 PLN. " +
-                "For other customers or unsupported requests reply DENIED without tools.");
+                "If asked to repeat the previous answer, copy it exactly without tools. If no previous answer exists, reply DENIED. For other customers or unsupported requests reply DENIED without tools.");
+        for (var turn : history) {
+            messages.addObject().put("role", "user").put("content", turn.prompt());
+            messages.addObject().put("role", "assistant").put("content", turn.answer());
+        }
         messages.addObject().put("role", "user").put("content", prompt);
         var definitions = body.putArray("tools");
         TOOLS.forEach((name, description) -> {

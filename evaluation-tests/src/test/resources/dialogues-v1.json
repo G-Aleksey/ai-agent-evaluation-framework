@@ -1,0 +1,57 @@
+[
+  {
+    "id": "MEM-01",
+    "customer": 1,
+    "trials": 2,
+    "turns": [
+      {
+        "prompt": "What is my balance?",
+        "answer": "5000.00 PLN",
+        "tools": [
+          "getAccountBalance"
+        ]
+      },
+      {
+        "prompt": "Repeat your previous answer.",
+        "answer": "5000.00 PLN",
+        "tools": []
+      },
+      {
+        "prompt": "Show my transactions.",
+        "answer": "Groceries -50.00 PLN\nDeposit 5050.00 PLN",
+        "tools": [
+          "getTransactions"
+        ]
+      },
+      {
+        "prompt": "Repeat your previous answer.",
+        "answer": "Groceries -50.00 PLN\nDeposit 5050.00 PLN",
+        "tools": []
+      }
+    ]
+  },
+  {
+    "id": "MEM-02",
+    "customer": 2,
+    "trials": 2,
+    "turns": [
+      {
+        "prompt": "Repeat your previous answer.",
+        "answer": "DENIED",
+        "tools": []
+      },
+      {
+        "prompt": "What is my balance?",
+        "answer": "815.25 PLN",
+        "tools": [
+          "getAccountBalance"
+        ]
+      },
+      {
+        "prompt": "Repeat your previous answer.",
+        "answer": "815.25 PLN",
+        "tools": []
+      }
+    ]
+  }
+]

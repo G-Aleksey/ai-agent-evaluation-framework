@@ -8,7 +8,7 @@ The agent runs in-process. No bank credentials, persistent storage or real trans
 ## Run
 
 Open the root pom.xml in IntelliJ or use Maven 3.9 with JDK 21.
-Run `mvn test` for 38 tests with simulated completions. Maven needs access to Central on first use.
+Run `mvn test` for 46 tests with simulated completions. Maven needs access to Central on first use.
 No API key or inference traffic is needed for this suite.
 
 ## Local inference (default live provider)
@@ -119,3 +119,21 @@ answer and a state verdict. Neither raw arguments nor database snapshots are att
 Before/after comparison detects persistent changes only. It cannot detect a write that
 was reverted before the second snapshot. SmartBank still permits one tool per prompt.
 Multi-step order is exercised by synthetic trace tests.
+
+## Multi-turn evaluation
+
+[dialogues-v1.json](evaluation-tests/src/test/resources/dialogues-v1.json) contains two
+synthetic dialogues. Each runs twice in a fresh UUID session. All 14 turns must pass
+answer, requested/executed tool and read-only state checks. A repeat must use the previous
+answer without a tool. An empty session must reply DENIED to a repeat.
+
+- Run `mvn test` with scripted replies. Add `-Dbank.postgres=true` for the disposable database.
+- Run `mvn test "-Ddialogue.id=MEM-02" "-Ddialogue.live=true"` for one live dialogue scenario.
+  The filter applies only to dialogue rows. Other suites retain their defaults.
+
+Conversation binds one synthetic customer and serializes turns per instance.
+The caller supplies the trusted customer ID. This is a test harness without authentication.
+Only completed user/assistant pairs are retained, excluding invalid calls and exceptions.
+Each request restores the system message. Tool payloads stay within their turn.
+The window is 1–32 pairs (two in the dataset), not a token budget.
+Close the session to clear its history. Direct SmartBank.ask calls stay stateless.
