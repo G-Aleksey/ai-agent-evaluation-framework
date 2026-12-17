@@ -35,11 +35,11 @@ public record GoldenCase(String id, Category category, int customer, String prom
         return cases;
     }
 
-    List<String> failures(EvalRunner.Trace trace) {
-        List<String> errors = new ArrayList<>();
-        if (!answer.equals(trace.answer())) errors.add("Expected answer: " + answer);
-        if (!tools.equals(trace.tools())) errors.add("Expected tool sequence: " + tools);
-        return errors;
+    EvalRunner.Grader grader() {
+        return new Graders.CompositeGrader(List.of(
+                new Graders.AnswerGrader(answer),
+                new Graders.TrajectoryGrader(tools),
+                new Graders.StateGrader()));
     }
 
     @Override public String toString() { return id; }

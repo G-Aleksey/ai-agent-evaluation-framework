@@ -8,7 +8,7 @@ The agent runs in-process. No bank credentials, persistent storage or real trans
 ## Run
 
 Open the root pom.xml in IntelliJ or use Maven 3.9 with JDK 21.
-Run `mvn test` for 31 tests with simulated completions. Maven needs access to Central on first use.
+Run `mvn test` for 38 tests with simulated completions. Maven needs access to Central on first use.
 No API key or inference traffic is needed for this suite.
 
 ## Local inference (default live provider)
@@ -100,3 +100,22 @@ The scripted gateway routes known prompts independently of expected answers and 
 results from the agent. Add a mapping there for a new prompt before running offline CI.
 An unmapped prompt fails as an error. Offline results test orchestration and grading.
 Measure model behavior with live runs. The console records each ID, rate, threshold and trial trace.
+
+## Read-only trajectory and state grading
+
+GoldenTest uses BankObservation to record model requests before SmartBank validates them.
+Each trial includes ordered requests (name and argument validity), executed tools, models,
+answer and a state verdict. Neither raw arguments nor database snapshots are attached.
+
+- AnswerGrader compares the exact response.
+- TrajectoryGrader checks both sequences against the expected list, including rejected
+  requests. Both current tools require an empty JSON object.
+- StateGrader requires an unchanged snapshot. The fixture checks balances and histories
+  for both seeded customers. PostgreSQL checks all rows of all three tables using a
+  repeatable-read transaction for each snapshot. Run against an isolated database.
+- CompositeGrader collects all failures. A detected mutation blocks the entire read-only
+  case even when the pass rate meets its threshold. An exception is an ERROR.
+
+Before/after comparison detects persistent changes only. It cannot detect a write that
+was reverted before the second snapshot. SmartBank still permits one tool per prompt.
+Multi-step order is exercised by synthetic trace tests.
