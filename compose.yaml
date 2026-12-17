@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: smartbank
+      POSTGRES_PASSWORD: ${BANK_ADMIN_PASSWORD:?Set a disposable BANK_ADMIN_PASSWORD}
+      BANK_DB_PASSWORD: ${BANK_DB_PASSWORD:?Set a disposable BANK_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - ./bank.sql:/docker-entrypoint-initdb.d/01-bank.sql:ro
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "smartbank"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

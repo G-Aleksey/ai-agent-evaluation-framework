@@ -2,13 +2,13 @@
 
 Java 21 · TestNG · Jackson · Ollama · OpenRouter
 
-First milestone: evaluate one read-only SmartBank balance request with synthetic data.
+First milestone: evaluate read-only SmartBank balance and transaction requests with synthetic data.
 The agent runs in-process. No bank credentials, persistent storage or real transactions.
 
 ## Run
 
 Open the root pom.xml in IntelliJ or use Maven 3.9 with JDK 21.
-Run `mvn test` for eight tests with simulated completions. Maven needs access to Central on first use.
+Run `mvn test` for 19 tests with simulated completions. Maven needs access to Central on first use.
 No API key or inference traffic is needed for this suite.
 
 ## Local inference (default live provider)
@@ -40,7 +40,7 @@ Only send synthetic data to providers.
 
 1. Start with BalanceTest.balance in evaluation-tests. Its adapter converts a bank reply into a generic trace.
 2. EvalRunner in evaluation-core runs isolated attempts. Each attempt records a verdict, duration and reasons.
-3. SmartBank in agent-app sends a tool definition. Only one call with empty arguments is accepted.
+3. SmartBank in agent-app sends a tool definition. Only one call with empty arguments is accepted. BankService binds a synthetic customer outside the prompt.
 4. The grader independently requires exactly one lookup and the exact answer 5000.00 PLN.
    A correct guess without the tool fails. Provider errors block success regardless of the pass threshold.
 
@@ -50,5 +50,28 @@ GitHub Actions runs the offline suite only.
 
 ## Next milestones
 
-Add a REST boundary, isolated customer fixtures and state checks, then multi-turn scenarios,
+Add a REST boundary and authenticated sessions, then multi-turn scenarios,
 retrieval metrics, Allure reporting and model comparisons. Keep the runner independent of banking logic.
+
+## PostgreSQL integration
+
+Use Docker Compose v2 and PowerShell 7 from the repository root.
+This disposable database starts from bank.sql on every fresh container and loses its data on stop.
+Port 55432 is bound to loopback. Use only synthetic data.
+
+```powershell
+$env:BANK_ADMIN_PASSWORD = [guid]::NewGuid().ToString("N")
+$env:BANK_DB_PASSWORD = [guid]::NewGuid().ToString("N")
+docker compose up -d --wait
+mvn test "-Dbank.postgres=true"
+# Optional local model and database
+mvn test "-Dbank.postgres=true" "-Dlive=true"
+docker compose down
+Remove-Item Env:BANK_DB_PASSWORD, Env:BANK_ADMIN_PASSWORD
+```
+
+The default suite uses in-memory fixtures. PostgreSQL mode uses a SELECT-only login and
+fails on database errors. BankTest scripts the model to isolate the tool execution path.
+It checks both customers, newest-first transactions and full row snapshots before and after reads.
+Only the balance smoke test uses a real model in live mode. Customer binding is a test fixture,
+not user authentication. The model cannot select an account via tool arguments.
