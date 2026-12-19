@@ -227,3 +227,21 @@ Run the same comparison locally with PowerShell 7 from the repository root.
 ```powershell
 ./Compare-RetrievalReport.ps1 -Report evaluation-tests/target/retrieval-report.json
 ```
+
+### Local EmbeddingGemma baseline
+
+Use the versioned live baseline for the Java backend. It records the measured
+Ollama version and model digest. Confirm those values when comparing across
+machines or after updating the model. The comparator checks the report's
+embedding name, backend, dataset, K and scores. The digest is provenance metadata.
+
+```powershell
+$reportPath = Join-Path (Get-Location) target/retrieval-live.json
+mvn test "-Drag.live=true" "-Drag.report=$reportPath"
+if ($LASTEXITCODE -eq 0) {
+    ./Compare-RetrievalReport.ps1 -Report $reportPath -Baseline retrieval-live-baseline.json
+}
+```
+
+The live run requires local Ollama and EmbeddingGemma. CI continues to use the
+fixture baseline with Java and pgvector. Live pgvector needs its own measurement.
