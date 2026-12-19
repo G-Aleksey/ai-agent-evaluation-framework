@@ -1,0 +1,17 @@
+[card-freeze]
+Freeze a missing card immediately from the Cards screen. A freeze can be reversed if the card is found.
+
+[card-replacement]
+Request a replacement from the Cards screen if the card is permanently lost. Delivery takes five business days.
+
+[statements]
+Monthly account statements are available in Documents. Download a statement as a PDF.
+
+[transfer-cutoff]
+Domestic transfers submitted before 15:00 on a business day are processed the same day.
+
+[transfer-weekend]
+Domestic transfers submitted on weekends are processed on the next business day.
+
+[support]
+Contact support in the app. Agents are available daily from 08:00 to 20:00.
