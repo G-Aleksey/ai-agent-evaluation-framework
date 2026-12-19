@@ -190,3 +190,16 @@ The judge runs once per claim and sees only its cited excerpt. Unknown citations
 and unsupported claims produce an abstention. Malformed responses fail the run.
 Use synthetic questions and policies. CI uses scripted model responses to verify
 the protocol. Judge acceptance is a faithfulness signal and can be mistaken.
+
+### Retrieval reports
+
+Each checkout can produce a machine-readable report with `mvn test`. The default path
+is `evaluation-tests/target/retrieval-report.json`. Set `-Drag.report=/absolute/path.json`
+to select a destination. Each report includes the dataset, embedding mode, backend,
+ranked sources per query and aggregate Precision@K, Recall@K and MRR@K.
+Only compare reports for the same dataset and embedding mode. Consult the CI test result
+for completeness. A failure during retrieval may leave a partial report.
+
+GitHub Actions uploads both backend reports in the retrieval-evaluation artifact.
+The fixture baseline for retrieval-v1 at K=2 is 0.625 precision, 1.0 recall and 1.0 MRR.
+The existing per-query assertions enforce the quality thresholds.
