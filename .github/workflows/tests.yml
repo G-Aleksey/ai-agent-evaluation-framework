@@ -21,6 +21,12 @@ jobs:
           docker compose up -d --wait
           mvn -B test -Dmaven.wagon.http.retryHandler.count=3 -Drag.report="${{ github.workspace }}/target/retrieval-pgvector.json" -Dallure.results.directory="${{ github.workspace }}/target/allure-pgvector" -Dbank.postgres=true
 
+      - name: Compare retrieval results with the baseline
+        shell: pwsh
+        run: |
+          ./Compare-RetrievalReport.ps1 -Report target/retrieval-java.json
+          ./Compare-RetrievalReport.ps1 -Report target/retrieval-pgvector.json
+
       - name: Upload retrieval evaluation reports
         if: always()
         uses: actions/upload-artifact@v4
