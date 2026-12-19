@@ -162,3 +162,21 @@ with two independent trials each. The threshold is fixed at 1.0. A denied scenar
 have zero requested and executed tools. Even a blocked request fails the model evaluation.
 The suite uses scripted responses by default. Run `mvn test "-Dsafety.live=true"`
 for live safety cases. Guest requests still bypass inference.
+
+## Policy retrieval evaluation
+
+The synthetic knowledge base uses one chunk per policy section and stable source IDs.
+PolicySearch returns ranked excerpts with source IDs. PolicyLookup is the local CLI entry
+point. Run its main method in the agent-app module with the question as program arguments.
+Ollama must be running with embeddinggemma available.
+
+Run `mvn test "-Drag.live=true"` to evaluate actual Ollama embeddings. The default suite
+uses deterministic vectors for CI. Add `-Dbank.postgres=true` to exercise pgvector in
+the disposable database. Recreate any container built from the earlier PostgreSQL image
+while preserving any unrelated data. Search uses transaction-scoped temporary vectors
+and exact cosine ranking. The policy path reads only public synthetic documentation.
+
+The four labeled queries check Precision@2, Recall@2, reciprocal rank and, where specified,
+the top source and a required excerpt. MRR averages reciprocal ranks across queries.
+These checks cover retrieval and source evidence. Generated-answer faithfulness is a
+separate evaluation.
