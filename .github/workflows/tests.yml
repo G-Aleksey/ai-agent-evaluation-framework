@@ -12,11 +12,18 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B test
+      - run: mvn -B test -Drag.report="${{ github.workspace }}/target/retrieval-java.json"
       - name: Run PostgreSQL scenario tests
         run: |
           export BANK_ADMIN_PASSWORD="$(openssl rand -hex 24)"
           export BANK_DB_PASSWORD="$(openssl rand -hex 24)"
           trap 'docker compose down' EXIT
           docker compose up -d --wait
-          mvn -B test -Dbank.postgres=true
+          mvn -B test -Drag.report="${{ github.workspace }}/target/retrieval-pgvector.json" -Dbank.postgres=true
+
+      - name: Upload retrieval evaluation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-evaluation
+          path: target/retrieval-*.json
