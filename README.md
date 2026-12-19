@@ -180,3 +180,13 @@ The four labeled queries check Precision@2, Recall@2, reciprocal rank and, where
 the top source and a required excerpt. MRR averages reciprocal ranks across queries.
 These checks cover retrieval and source evidence. Generated-answer faithfulness is a
 separate evaluation.
+
+### Grounded answer evaluation
+
+Run PolicyLookup with the JVM option `-Drag.answer=true` to generate cited claims.
+Use `-Dllm.provider` and `-Drag.judge.provider` to select the generation and judge
+providers. Both default to Ollama. Two independent requests can use the same model.
+The judge runs once per claim and sees only its cited excerpt. Unknown citations
+and unsupported claims produce an abstention. Malformed responses fail the run.
+Use synthetic questions and policies. CI uses scripted model responses to verify
+the protocol. Judge acceptance is a faithfulness signal and can be mistaken.
