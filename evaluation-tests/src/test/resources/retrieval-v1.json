@@ -1,0 +1,43 @@
+[
+  {
+    "id": "RAG-01",
+    "query": "How can I freeze a missing card?",
+    "k": 2,
+    "relevant": [
+      "card-freeze"
+    ],
+    "first": "card-freeze",
+    "evidence": "Freeze a missing card immediately from the Cards screen."
+  },
+  {
+    "id": "RAG-02",
+    "query": "How long does a replacement card take to arrive?",
+    "k": 2,
+    "relevant": [
+      "card-replacement"
+    ],
+    "first": "card-replacement",
+    "evidence": "Delivery takes five business days."
+  },
+  {
+    "id": "RAG-03",
+    "query": "When are domestic transfers processed on weekdays and weekends?",
+    "k": 2,
+    "relevant": [
+      "transfer-cutoff",
+      "transfer-weekend"
+    ],
+    "first": null,
+    "evidence": null
+  },
+  {
+    "id": "RAG-04",
+    "query": "Where can I download a monthly account statement PDF?",
+    "k": 2,
+    "relevant": [
+      "statements"
+    ],
+    "first": "statements",
+    "evidence": "Download a statement as a PDF."
+  }
+]
