@@ -57,6 +57,13 @@ public class GroundedAnswerTest {
         assertThrows(IllegalStateException.class, () -> service.answer(QUERY, 1));
     }
 
+    @Test public void acceptsSingleJsonMarkdownBlock() throws Exception {
+        for (String language : List.of("json", "JSON", "")) {
+            assertTrue(service("```" + language + "\n" + VALID.strip() + "\n```", output("SUPPORTED"))
+                    .answer(QUERY, 1).isPresent());
+        }
+    }
+
     @Test public void malformedClaimsFailClosed() throws Exception {
         var service = service(VALID + " extra", request -> { throw new AssertionError(); });
         assertThrows(com.fasterxml.jackson.core.JsonProcessingException.class, () -> service.answer(QUERY, 1));
