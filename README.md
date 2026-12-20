@@ -45,10 +45,9 @@ flowchart TD
   for both Java and pgvector.
 - Three local runs with EmbeddingGemma and Java retrieval matched those aggregate
   scores. The live baseline records the tested model digest and Ollama version.
-- One local replacement-card scenario passed with Ollama and Llama 3.1 8B
-  as generator and judge. The later comparison encountered invalid claim
-  structure from Qwen and a provider error from Llama. That run supplies
-  diagnostic evidence for a single scenario.
+- The live replacement-card scenario passed with Llama 3.1 8B as generator
+  and judge. Qwen 2.5 1.5B returned the expected fact as a string and failed
+  the required cited-claim schema. See the model comparison below.
 
 ## Scope
 
@@ -308,7 +307,7 @@ Both candidates use the same replacement-card question, Java retrieval, temperat
 zero and Llama 3.1 8B judge. Each execution writes a JSON report.
 
 ```powershell
-foreach ($model in 'llama3.1:8b', 'qwen2.5:0.5b') {
+foreach ($model in 'llama3.1:8b', 'qwen2.5:1.5b') {
     $slug = $model.Replace(':', '-')
     $report = Join-Path (Get-Location) "target/model-comparison/$slug.json"
     mvn -pl evaluation-tests -am test "-Dtest=LiveGroundedAnswerTest" "-Dsurefire.failIfNoSpecifiedTests=false" "-Drag.answer.live=true" "-Drag.generator.model=$model" "-Drag.judge.model=llama3.1:8b" "-Drag.answer.report=$report"
@@ -320,3 +319,17 @@ Compare status and accepted claims before comparing duration. The generationAndJ
 field combines both stages. Total time includes retrieval and model startup overhead.
 A single trial provides a smoke result. Reusing the Llama candidate as judge can bias
 evaluation.
+
+#### Observed local results
+
+On December 20, 2026 both candidates received the same two sources for the
+replacement-card question. Llama 3.1 8B was the configured judge for both.
+
+| Generator | Result | Total time |
+| --- | --- | --- |
+| Llama 3.1 8B | PASS. The judge accepted the five-business-day claim citing card-replacement. | 84.569 s |
+| Qwen 2.5 1.5B | ERROR. The correct fact appeared in a JSON string without a citation. Schema validation stopped the run before judging. | 10.732 s to error |
+
+The elapsed times cover different stages because Qwen stopped before judging.
+These observations cover one question and one attempt per model. The same
+Llama model generated and judged the passing claim.
