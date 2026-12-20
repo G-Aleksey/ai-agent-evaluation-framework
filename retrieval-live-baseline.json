@@ -1,0 +1,14 @@
+{
+  "dataset": "retrieval-v1",
+  "embeddings": "embeddinggemma",
+  "backends": ["java"],
+  "k": 2,
+  "modelDigest": "85462619ee721b466c5927d109d4cb765861907d5417b9109caebc4e614679f1",
+  "ollamaVersion": "0.40.22",
+  "queries": {
+    "RAG-01": [0.5, 1, 1],
+    "RAG-02": [0.5, 1, 1],
+    "RAG-03": [1, 1, 1],
+    "RAG-04": [0.5, 1, 1]
+  }
+}

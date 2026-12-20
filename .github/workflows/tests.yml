@@ -1,4 +1,4 @@
-name: Offline evaluation
+name: SmartBank evaluation
 on: [push, pull_request]
 permissions:
   contents: read
@@ -7,9 +7,39 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B test
+      - run: mvn -B test -Dmaven.wagon.http.retryHandler.count=3 -Drag.report="${{ github.workspace }}/target/retrieval-java.json" -Dallure.results.directory="${{ github.workspace }}/target/allure-java"
+      - name: Run PostgreSQL scenario tests
+        run: |
+          export BANK_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+          export BANK_DB_PASSWORD="$(openssl rand -hex 24)"
+          trap 'docker compose down' EXIT
+          docker compose up -d --wait
+          mvn -B test -Dmaven.wagon.http.retryHandler.count=3 -Drag.report="${{ github.workspace }}/target/retrieval-pgvector.json" -Dallure.results.directory="${{ github.workspace }}/target/allure-pgvector" -Dbank.postgres=true
+
+      - name: Compare retrieval results with the baseline
+        shell: pwsh
+        run: |
+          ./Compare-RetrievalReport.ps1 -Report target/retrieval-java.json
+          ./Compare-RetrievalReport.ps1 -Report target/retrieval-pgvector.json
+
+      - name: Upload retrieval evaluation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrieval-evaluation
+          path: target/retrieval-*.json
+
+      - name: Upload Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: |
+            target/allure-java/
+            target/allure-pgvector/
+          if-no-files-found: error
