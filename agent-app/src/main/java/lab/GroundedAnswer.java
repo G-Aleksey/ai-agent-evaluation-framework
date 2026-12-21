@@ -2,10 +2,12 @@ package lab;
 
 import com.fasterxml.jackson.databind.*;
 import java.util.*;
+import java.util.regex.Pattern;
 
 public final class GroundedAnswer {
     private static final ObjectMapper JSON = new ObjectMapper()
             .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
+    private static final Pattern JSON_FENCE = Pattern.compile("(?i)\\A```(?:json)?[ \\t]*\\R(.*?)\\R```\\z", Pattern.DOTALL);
     private final PolicySearch search;
     private final LlmGateway generator;
     private final LlmGateway judge;
@@ -38,7 +40,8 @@ public final class GroundedAnswer {
                 Return only a JSON array of atomic claims with text and source fields.
                 Source is exactly one supplied ID per claim. Return [] if evidence is insufficient.
                 """, Map.of("question", question, "sources", chunks));
-        var claims = List.of(JSON.readValue(proposal, Claim[].class));
+        var fence = JSON_FENCE.matcher(proposal);
+        var claims = List.of(JSON.readValue(fence.matches() ? fence.group(1) : proposal, Claim[].class));
         if (claims.isEmpty()) return Optional.empty();
         var byId = new HashMap<String, String>();
         for (var chunk : chunks) byId.put(chunk.id(), chunk.text());

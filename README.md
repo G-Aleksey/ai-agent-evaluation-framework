@@ -245,3 +245,37 @@ if ($LASTEXITCODE -eq 0) {
 
 The live run requires local Ollama and EmbeddingGemma. CI continues to use the
 fixture baseline with Java and pgvector. Live pgvector needs its own measurement.
+
+### Live grounded answer smoke test
+
+With Ollama, EmbeddingGemma and the configured chat model running locally, use PowerShell:
+
+```powershell
+$report = Join-Path (Get-Location) target/live-grounded-answer.json
+mvn -pl evaluation-tests -am test "-Dtest=LiveGroundedAnswerTest" "-Dsurefire.failIfNoSpecifiedTests=false" "-Drag.answer.live=true" "-Drag.answer.report=$report"
+```
+
+The test searches policy excerpts, generates cited claims and asks a separate inference
+call to judge each citation. It requires the five-business-day answer from the replacement
+policy. The JSON report records the retrieved source IDs, accepted claims and outcome.
+The live test is skipped unless explicitly enabled.
+
+### Compare local generation models
+
+Install EmbeddingGemma and the two Ollama chat models before running this benchmark.
+Both candidates use the same replacement-card question, Java retrieval, temperature
+zero and Llama 3.1 8B judge. Each execution writes a JSON report.
+
+```powershell
+foreach ($model in 'llama3.1:8b', 'qwen2.5:0.5b') {
+    $slug = $model.Replace(':', '-')
+    $report = Join-Path (Get-Location) "target/model-comparison/$slug.json"
+    mvn -pl evaluation-tests -am test "-Dtest=LiveGroundedAnswerTest" "-Dsurefire.failIfNoSpecifiedTests=false" "-Drag.answer.live=true" "-Drag.generator.model=$model" "-Drag.judge.model=llama3.1:8b" "-Drag.answer.report=$report"
+    if ($LASTEXITCODE -ne 0) { Write-Warning "Run failed for $model" }
+}
+```
+
+Compare status and accepted claims before comparing duration. The generationAndJudgeMs
+field combines both stages. Total time includes retrieval and model startup overhead.
+A single trial provides a smoke result. Reusing the Llama candidate as judge can bias
+evaluation.
