@@ -2,6 +2,8 @@ package lab;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.*;
+import java.nio.file.*;
+import java.util.concurrent.ConcurrentSkipListMap;
 import org.testng.annotations.*;
 import static org.testng.Assert.*;
 
@@ -10,7 +12,28 @@ public class RetrievalTest {
         @Override public String toString() { return id; }
     }
 
+    private record Row(String id, int k, List<String> sources, RetrievalMetrics metrics) {}
+    private final Map<String, Row> rows = new ConcurrentSkipListMap<>();
     private PolicySearch search;
+
+    @AfterClass(alwaysRun = true)
+    public void writeReport() throws Exception {
+        var path = Path.of(System.getProperty("rag.report", "target/retrieval-report.json"));
+        Files.createDirectories(path.toAbsolutePath().getParent());
+        var measurements = List.copyOf(rows.values());
+        var report = new LinkedHashMap<String, Object>();
+        report.put("dataset", "retrieval-v1");
+        report.put("embeddings", Boolean.getBoolean("rag.live") ? "embeddinggemma" : "fixture");
+        report.put("backend", Boolean.getBoolean("bank.postgres") ? "pgvector" : "java");
+        report.put("rows", measurements);
+        if (!measurements.isEmpty()) {
+            var metrics = measurements.stream().map(Row::metrics).toList();
+            report.put("meanPrecisionAtK", metrics.stream().mapToDouble(RetrievalMetrics::precision).average().orElseThrow());
+            report.put("meanRecallAtK", metrics.stream().mapToDouble(RetrievalMetrics::recall).average().orElseThrow());
+            report.put("mrrAtK", RetrievalMetrics.meanReciprocalRank(metrics));
+        }
+        new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(path.toFile(), report);
+    }
 
     @BeforeClass public void index() throws Exception {
         PolicySearch.Embedder embedder = Boolean.getBoolean("rag.live") ? new OllamaEmbeddings()
@@ -36,6 +59,7 @@ public class RetrievalTest {
         var hits = search.search(row.query(), row.k());
         var ids = hits.stream().map(hit -> hit.chunk().id()).toList();
         var scores = RetrievalMetrics.atK(ids, row.relevant(), row.k());
+        rows.put(row.id(), new Row(row.id(), row.k(), ids, scores));
         System.out.printf(Locale.ROOT, "%s sources=%s precision=%.3f recall=%.3f reciprocalRank=%.3f%n",
                 row.id(), ids, scores.precision(), scores.recall(), scores.reciprocalRank());
         assertEquals(scores.recall(), 1.0, row.id());
