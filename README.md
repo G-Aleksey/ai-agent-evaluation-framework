@@ -1,15 +1,60 @@
 # AI Agent Evaluation Framework
 
-Java 21 · TestNG · Jackson · Ollama · OpenRouter
+A Java 21 and TestNG project for evaluating a read-only banking agent and a policy
+RAG pipeline. SmartBank uses synthetic balances and transactions. The evaluation
+checks answers, requested and executed tools, session isolation and database state.
 
-First milestone: evaluate read-only SmartBank balance and transaction requests with synthetic data.
-The agent runs in-process. No bank credentials, persistent storage or real transactions.
+## Quick demo
 
-## Run
+From the repository root with JDK 21 and Maven 3.9:
 
-Open the root pom.xml in IntelliJ or use Maven 3.9 with JDK 21.
-Run `mvn test` for 60 tests with simulated completions. Maven needs access to Central on first use.
-No API key or inference traffic is needed for this suite.
+```sh
+mvn -B test
+```
+
+The default suite uses simulated completions and deterministic embeddings.
+It runs without an LLM service or API key. Live tests are opt-in.
+
+| What to inspect | Where |
+| --- | --- |
+| Golden cases for banking, memory, roles and retrieval | [Test datasets](evaluation-tests/src/test/resources) |
+| Trial execution and deterministic graders | [Evaluation core](evaluation-core/src/main/java/lab) |
+| SmartBank tools, Ollama gateway and grounded policy answers | [Agent application](agent-app/src/main/java/lab) |
+| Test verdicts | `evaluation-tests/target/surefire-reports/` |
+| Ranked sources and retrieval metrics | `evaluation-tests/target/retrieval-report.json` |
+| Allure results | `evaluation-tests/target/allure-results/` |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Cases["Golden cases"] --> Eval["TestNG and EvalRunner"]
+    Eval --> Bank["SmartBank and bank tools"]
+    Eval --> RAG["Policy retrieval and cited claims"]
+    Bank --> Data["Fixtures or PostgreSQL"]
+    RAG --> Search["Java or pgvector"]
+    Bank --> Gateway["Scripted or live LLM gateway"]
+    RAG --> Gateway
+    Eval --> Reports["JSON and Allure results"]
+```
+
+## Verified examples
+
+- The fixture baseline measured Precision@2 of 0.625, Recall@2 of 1.0 and
+  MRR@2 of 1.0 across four labeled policy queries. CI checks the baseline
+  for both Java and pgvector.
+- Three local runs with EmbeddingGemma and Java retrieval matched those aggregate
+  scores. The live baseline records the tested model digest and Ollama version.
+- One local replacement-card scenario passed with Ollama and Llama 3.1 8B
+  as generator and judge. The later comparison encountered invalid claim
+  structure from Qwen and a provider error from Llama. That run supplies
+  diagnostic evidence for a single scenario.
+
+## Scope
+
+The harness binds the synthetic customer and role. PostgreSQL and pgvector run
+through Docker Compose. The demo uses an in-process application and a CLI.
+A REST API, authentication and broader live model benchmarking remain open.
 
 ## Local inference (default live provider)
 
@@ -48,10 +93,6 @@ The fixture verifies the protocol, not model quality. The strict format is inten
 The offline smoke case requires 5/5. A separate test exercises the 4/5 threshold.
 GitHub Actions runs the offline suite only.
 
-## Next milestones
-
-Add a REST boundary and authenticated sessions, then multi-turn scenarios,
-retrieval metrics, Allure reporting and model comparisons. Keep the runner independent of banking logic.
 
 ## PostgreSQL integration
 
