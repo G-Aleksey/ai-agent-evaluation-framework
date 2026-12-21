@@ -213,3 +213,17 @@ Use a fresh output directory for each run. GitHub Actions uploads the raw result
 the allure-results artifact, with separate directories for Java and PostgreSQL.
 Generate one report per directory to avoid mixing executions of the same scenarios.
 The JSON retrieval artifact still holds the ranked sources and aggregate baseline metrics.
+
+### Retrieval regression baseline
+
+CI compares each report against the versioned retrieval-baseline.json after both suites
+pass. It checks matching dataset, embedding mode and K, complete query IDs, and a
+minimum precision, recall and reciprocal rank for every query. A higher score passes.
+The baseline covers fixture embeddings for Java and pgvector. Live embedding runs
+need their own baseline.
+
+Run the same comparison locally with PowerShell 7 from the repository root.
+
+```powershell
+./Compare-RetrievalReport.ps1 -Report evaluation-tests/target/retrieval-report.json
+```
