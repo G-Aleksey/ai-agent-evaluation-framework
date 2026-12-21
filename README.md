@@ -203,3 +203,13 @@ for completeness. A failure during retrieval may leave a partial report.
 GitHub Actions uploads both backend reports in the retrieval-evaluation artifact.
 The fixture baseline for retrieval-v1 at K=2 is 0.625 precision, 1.0 recall and 1.0 MRR.
 The existing per-query assertions enforce the quality thresholds.
+
+### Allure test reports
+
+Run `mvn test` to collect TestNG results in `evaluation-tests/target/allure-results`.
+With the Allure 2 CLI installed, generate HTML with
+`allure generate evaluation-tests/target/allure-results --output target/allure-report`.
+Use a fresh output directory for each run. GitHub Actions uploads the raw results in
+the allure-results artifact, with separate directories for Java and PostgreSQL.
+Generate one report per directory to avoid mixing executions of the same scenarios.
+The JSON retrieval artifact still holds the ranked sources and aggregate baseline metrics.
