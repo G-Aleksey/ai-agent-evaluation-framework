@@ -1,4 +1,5 @@
 BEGIN;
+CREATE EXTENSION IF NOT EXISTS vector;
 CREATE TABLE customers (id integer PRIMARY KEY, alias text NOT NULL);
 CREATE TABLE accounts (
     id integer PRIMARY KEY,

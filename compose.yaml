@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     environment:
       POSTGRES_DB: smartbank
       POSTGRES_PASSWORD: ${BANK_ADMIN_PASSWORD:?Set a disposable BANK_ADMIN_PASSWORD}
